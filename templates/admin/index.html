@@ -1,0 +1,771 @@
+{% extends "admin/base.html" %}
+
+{% load i18n %}
+{% load static %}
+
+{% block extrahead %}
+<link href="https://fonts.googleapis.com/icon?family=Material+Icons" rel="stylesheet">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+{% endblock %}
+
+{% block breadcrumbs %}{% endblock %}
+
+{% block content %}
+<div class="dashboard-wrapper">
+    <div class="dashboard-header">
+        <div class="header-content">
+            <h1 class="dashboard-title">{% trans "Let's Trip Admin Dashboard" %}</h1>
+            <p class="dashboard-subtitle">{% trans "Comprehensive overview of your application metrics and recent activities" %}</p>
+        </div>
+        <div class="header-stats">
+            <div class="quick-stat">
+                <span class="stat-number">{{ total_users }}</span>
+                <span class="stat-label">{% trans "Active Users" %}</span>
+            </div>
+            <div class="quick-stat">
+                <span class="stat-number">{{ total_trips }}</span>
+                <span class="stat-label">{% trans "Trip Plans" %}</span>
+            </div>
+            <div class="quick-stat">
+                <span class="stat-number">{{ total_blogs }}</span>
+                <span class="stat-label">{% trans "Blog Posts" %}</span>
+            </div>
+            <div class="theme-toggle-container">
+                <button id="theme-toggle" class="theme-toggle-btn" title="Toggle Dark/Light Mode">
+                    <i class="fas fa-moon" id="theme-icon"></i>
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <div class="dashboard-grid">
+        <!-- Overview Section -->
+        <div class="dashboard-section overview-section">
+            <div class="section-header">
+                <h2 class="section-title">
+                    <i class="fas fa-tachometer-alt"></i>
+                    {% trans "Overview" %}
+                </h2>
+            </div>
+            <div class="metrics-grid">
+                <div class="metric-card primary">
+                    <div class="metric-icon">
+                        <i class="fas fa-users"></i>
+                    </div>
+                    <div class="metric-content">
+                        <div class="metric-value">{{ total_users }}</div>
+                        <div class="metric-label">{% trans "Total Active Users" %}</div>
+                        <div class="metric-desc">{% trans "Registered and active users" %}</div>
+                    </div>
+                </div>
+
+                <div class="metric-card success">
+                    <div class="metric-icon">
+                        <i class="fas fa-blog"></i>
+                    </div>
+                    <div class="metric-content">
+                        <div class="metric-value">{{ total_blogs }}</div>
+                        <div class="metric-label">{% trans "Total Blogs" %}</div>
+                        <div class="metric-desc">{% trans "Published blog posts" %}</div>
+                    </div>
+                </div>
+
+                <div class="metric-card warning">
+                    <div class="metric-icon">
+                        <i class="fas fa-envelope"></i>
+                    </div>
+                    <div class="metric-content">
+                        <div class="metric-value">{{ pending_invitations }}</div>
+                        <div class="metric-label">{% trans "Pending Invitations" %}</div>
+                        <div class="metric-desc">{% trans "Awaiting response" %}</div>
+                    </div>
+                </div>
+
+                <div class="metric-card info">
+                    <div class="metric-icon">
+                        <i class="fas fa-map-marked-alt"></i>
+                    </div>
+                    <div class="metric-content">
+                        <div class="metric-value">{{ total_trips }}</div>
+                        <div class="metric-label">{% trans "Trip Plans" %}</div>
+                        <div class="metric-desc">{% trans "Created trip plans" %}</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Recent Activity Section -->
+        <div class="dashboard-section activity-section">
+            <div class="section-header">
+                <h2 class="section-title">
+                    <i class="fas fa-clock"></i>
+                    {% trans "Recent Activity" %}
+                </h2>
+            </div>
+            <div class="activity-content">
+                <div class="activity-table">
+                    <h3 class="table-title">{% trans "Recent Blogs" %}</h3>
+                    <div class="table-container">
+                        <table class="activity-table-content">
+                            <thead>
+                                <tr>
+                                    <th>{% trans "Title" %}</th>
+                                    <th>{% trans "Author" %}</th>
+                                    <th>{% trans "Date" %}</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {% for blog in recent_blogs %}
+                                <tr>
+                                    <td class="title-cell">{{ blog.title|truncatechars:40 }}</td>
+                                    <td>{{ blog.user.email|default:"Anonymous"|truncatechars:25 }}</td>
+                                    <td>{{ blog.created_at|date:"M d, H:i" }}</td>
+                                </tr>
+                                {% empty %}
+                                <tr>
+                                    <td colspan="3" class="empty-cell">{% trans "No recent blogs" %}</td>
+                                </tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+
+                <div class="activity-table">
+                    <h3 class="table-title">{% trans "Recent Trip Plans" %}</h3>
+                    <div class="table-container">
+                        <table class="activity-table-content">
+                            <thead>
+                                <tr>
+                                    <th>{% trans "Trip Name" %}</th>
+                                    <th>{% trans "Creator" %}</th>
+                                    <th>{% trans "Date" %}</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {% for trip in recent_trips %}
+                                <tr>
+                                    <td class="title-cell">{{ trip.trip_name|default:"Unnamed"|truncatechars:40 }}</td>
+                                    <td>{{ trip.user.email|truncatechars:25 }}</td>
+                                    <td>{{ trip.created_at|date:"M d, H:i" }}</td>
+                                </tr>
+                                {% empty %}
+                                <tr>
+                                    <td colspan="3" class="empty-cell">{% trans "No recent trips" %}</td>
+                                </tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- System Insights Section -->
+        <div class="dashboard-section insights-section">
+            <div class="section-header">
+                <h2 class="section-title">
+                    <i class="fas fa-chart-line"></i>
+                    {% trans "System Insights" %}
+                </h2>
+            </div>
+            <div class="insights-content">
+                <div class="insights-metrics">
+                    <div class="metric-card secondary">
+                        <div class="metric-icon">
+                            <i class="fas fa-map-marker-alt"></i>
+                        </div>
+                        <div class="metric-content">
+                            <div class="metric-value">{{ active_locations }}</div>
+                            <div class="metric-label">{% trans "Locations" %}</div>
+                            <div class="metric-desc">{% trans "Available destinations" %}</div>
+                        </div>
+                    </div>
+
+                    <div class="metric-card accent">
+                        <div class="metric-icon">
+                            <i class="fas fa-images"></i>
+                        </div>
+                        <div class="metric-content">
+                            <div class="metric-value">{{ active_slides }}</div>
+                            <div class="metric-label">{% trans "Active Slides" %}</div>
+                            <div class="metric-desc">{% trans "Displayed images" %}</div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="chart-section">
+                    <h3 class="chart-title">{% trans "User Growth Trend" %}</h3>
+                    <div class="chart-wrapper">
+                        <canvas id="user-growth-chart" width="400" height="200"></canvas>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<style>
+:root {
+    --bg-primary: linear-gradient(135deg, #ffffff 0%, #f8fafc 100%);
+    --bg-secondary: rgba(255, 255, 255, 0.95);
+    --text-primary: #1a202c;
+    --text-secondary: #4a5568;
+    --card-bg: #ffffff;
+    --card-shadow: 0 10px 25px rgba(0,0,0,0.1);
+    --border-color: rgba(0,0,0,0.1);
+    --header-bg: rgba(255, 255, 255, 0.95);
+    --table-bg: #f7fafc;
+    --table-border: #e2e8f0;
+    --metric-border-primary: #667eea;
+    --metric-border-success: #48bb78;
+    --metric-border-warning: #ed8936;
+    --metric-border-info: #4299e1;
+    --metric-border-secondary: #718096;
+    --metric-border-accent: #9f7aea;
+}
+
+[data-theme="dark"] {
+    --bg-primary: linear-gradient(135deg, #1a202c 0%, #2d3748 100%);
+    --bg-secondary: rgba(26, 32, 44, 0.95);
+    --text-primary: #f7fafc;
+    --text-secondary: #a0aec0;
+    --card-bg: #2d3748;
+    --card-shadow: 0 20px 40px rgba(0,0,0,0.4);
+    --border-color: rgba(255,255,255,0.1);
+    --header-bg: rgba(26, 32, 44, 0.95);
+    --table-bg: #4a5568;
+    --table-border: #718096;
+    --metric-border-primary: #667eea;
+    --metric-border-success: #48bb78;
+    --metric-border-warning: #ed8936;
+    --metric-border-info: #4299e1;
+    --metric-border-secondary: #718096;
+    --metric-border-accent: #9f7aea;
+}
+
+/* Default light theme - will be overridden by theme classes */
+
+/* Force light theme when light-theme class is applied */
+body.light-theme {
+    --bg-primary: linear-gradient(135deg, #ffffff 0%, #f8fafc 100%) !important;
+    --bg-secondary: rgba(255, 255, 255, 0.95) !important;
+    --text-primary: #1a202c !important;
+    --text-secondary: #4a5568 !important;
+    --card-bg: #ffffff !important;
+    --card-shadow: 0 10px 25px rgba(0,0,0,0.1) !important;
+    --border-color: rgba(0,0,0,0.1) !important;
+    --header-bg: rgba(255, 255, 255, 0.95) !important;
+    --table-bg: #f7fafc !important;
+    --table-border: #e2e8f0 !important;
+}
+
+/* Force dark theme when dark-theme class is applied */
+body.dark-theme {
+    --bg-primary: linear-gradient(135deg, #1a202c 0%, #2d3748 100%) !important;
+    --bg-secondary: rgba(26, 32, 44, 0.95) !important;
+    --text-primary: #f7fafc !important;
+    --text-secondary: #a0aec0 !important;
+    --card-bg: #2d3748 !important;
+    --card-shadow: 0 20px 40px rgba(0,0,0,0.4) !important;
+    --border-color: rgba(255,255,255,0.1) !important;
+    --header-bg: rgba(26, 32, 44, 0.95) !important;
+    --table-bg: #4a5568 !important;
+    --table-border: #718096 !important;
+}
+
+.dashboard-wrapper {
+    font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+    background: var(--bg-primary);
+    min-height: 100vh;
+    padding: 20px;
+    color: var(--text-primary);
+}
+
+.dashboard-header {
+    background: var(--header-bg);
+    backdrop-filter: blur(10px);
+    border-radius: 20px;
+    padding: 40px;
+    margin-bottom: 30px;
+    box-shadow: var(--card-shadow);
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    flex-wrap: wrap;
+}
+
+.header-content h1 {
+    color: var(--text-primary);
+    font-size: 3em;
+    font-weight: 700;
+    margin: 0 0 10px 0;
+    background: linear-gradient(135deg, var(--metric-border-primary), #764ba2);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    background-clip: text;
+}
+
+.header-content p {
+    color: var(--text-secondary);
+    font-size: 1.2em;
+    margin: 0;
+    font-weight: 400;
+}
+
+.header-stats {
+    display: flex;
+    gap: 30px;
+}
+
+.quick-stat {
+    text-align: center;
+    background: var(--card-bg);
+    padding: 20px;
+    border-radius: 15px;
+    box-shadow: 0 10px 30px rgba(0,0,0,0.1);
+    min-width: 120px;
+}
+
+.stat-number {
+    display: block;
+    font-size: 2.5em;
+    font-weight: bold;
+    color: var(--metric-border-primary);
+    margin-bottom: 5px;
+}
+
+.stat-label {
+    font-size: 0.9em;
+    color: var(--text-secondary);
+    text-transform: uppercase;
+    letter-spacing: 1px;
+}
+
+.theme-toggle-container {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+
+.theme-toggle-btn {
+    background: var(--card-bg);
+    border: 2px solid var(--border-color);
+    border-radius: 50%;
+    width: 50px;
+    height: 50px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    transition: all 0.3s ease;
+    box-shadow: 0 5px 15px rgba(0,0,0,0.1);
+    color: var(--text-primary);
+    font-size: 1.2em;
+}
+
+.theme-toggle-btn:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 8px 25px rgba(0,0,0,0.15);
+    border-color: var(--metric-border-primary);
+}
+
+.theme-toggle-btn:active {
+    transform: translateY(0);
+}
+
+.theme-toggle-btn i {
+    transition: transform 0.3s ease;
+}
+
+.theme-toggle-btn:hover i {
+    transform: rotate(180deg);
+}
+
+.dashboard-grid {
+    display: grid;
+    gap: 30px;
+}
+
+.dashboard-section {
+    background: var(--bg-secondary);
+    backdrop-filter: blur(10px);
+    border-radius: 20px;
+    padding: 30px;
+    box-shadow: var(--card-shadow);
+}
+
+.section-header {
+    margin-bottom: 30px;
+}
+
+.section-title {
+    font-size: 2em;
+    color: var(--text-primary);
+    font-weight: 600;
+    margin: 0;
+    display: flex;
+    align-items: center;
+    gap: 15px;
+}
+
+.section-title i {
+    color: var(--metric-border-primary);
+    font-size: 1.5em;
+}
+
+.metrics-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+    gap: 25px;
+}
+
+.metric-card {
+    background: var(--card-bg);
+    border-radius: 15px;
+    padding: 25px;
+    display: flex;
+    align-items: center;
+    gap: 20px;
+    box-shadow: 0 10px 30px rgba(0,0,0,0.1);
+    transition: transform 0.3s ease, box-shadow 0.3s ease;
+    border-left: 5px solid;
+}
+
+.metric-card:hover {
+    transform: translateY(-5px);
+    box-shadow: 0 20px 40px rgba(0,0,0,0.15);
+}
+
+.metric-card.primary {
+    border-left-color: var(--metric-border-primary);
+}
+
+.metric-card.success {
+    border-left-color: var(--metric-border-success);
+}
+
+.metric-card.warning {
+    border-left-color: var(--metric-border-warning);
+}
+
+.metric-card.info {
+    border-left-color: var(--metric-border-info);
+}
+
+.metric-card.secondary {
+    border-left-color: var(--metric-border-secondary);
+}
+
+.metric-card.accent {
+    border-left-color: var(--metric-border-accent);
+}
+
+.metric-icon {
+    font-size: 3em;
+    opacity: 0.8;
+}
+
+.metric-card.primary .metric-icon { color: var(--metric-border-primary); }
+.metric-card.success .metric-icon { color: var(--metric-border-success); }
+.metric-card.warning .metric-icon { color: var(--metric-border-warning); }
+.metric-card.info .metric-icon { color: var(--metric-border-info); }
+.metric-card.secondary .metric-icon { color: var(--metric-border-secondary); }
+.metric-card.accent .metric-icon { color: var(--metric-border-accent); }
+
+.metric-content {
+    flex: 1;
+}
+
+.metric-value {
+    font-size: 2.5em;
+    font-weight: bold;
+    color: var(--text-primary);
+    margin-bottom: 5px;
+}
+
+.metric-label {
+    font-size: 1.1em;
+    color: var(--text-primary);
+    font-weight: 600;
+    margin-bottom: 3px;
+}
+
+.metric-desc {
+    font-size: 0.9em;
+    color: var(--text-secondary);
+}
+
+.activity-content {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 30px;
+}
+
+.activity-table h3 {
+    font-size: 1.5em;
+    color: var(--text-primary);
+    margin-bottom: 20px;
+    font-weight: 600;
+}
+
+.table-container {
+    background: var(--card-bg);
+    border-radius: 10px;
+    overflow: hidden;
+    box-shadow: 0 10px 30px rgba(0,0,0,0.1);
+}
+
+.activity-table-content {
+    width: 100%;
+    border-collapse: collapse;
+}
+
+.activity-table-content th {
+    background: var(--table-bg);
+    color: var(--text-primary);
+    font-weight: 600;
+    padding: 15px;
+    text-align: left;
+    border-bottom: 2px solid var(--table-border);
+}
+
+.activity-table-content td {
+    padding: 15px;
+    border-bottom: 1px solid var(--table-border);
+    color: var(--text-primary);
+}
+
+.activity-table-content .title-cell {
+    font-weight: 500;
+    color: var(--text-primary);
+}
+
+.activity-table-content .empty-cell {
+    text-align: center;
+    color: var(--text-secondary);
+    font-style: italic;
+}
+
+.insights-content {
+    display: grid;
+    grid-template-columns: 1fr 2fr;
+    gap: 30px;
+    align-items: start;
+}
+
+.insights-metrics {
+    display: grid;
+    grid-template-columns: 1fr;
+    gap: 20px;
+}
+
+.chart-section {
+    background: var(--card-bg);
+    border-radius: 15px;
+    padding: 25px;
+    box-shadow: 0 10px 30px rgba(0,0,0,0.1);
+}
+
+.chart-title {
+    font-size: 1.5em;
+    color: var(--text-primary);
+    margin-bottom: 20px;
+    font-weight: 600;
+    text-align: center;
+}
+
+.chart-wrapper {
+    height: 300px;
+    position: relative;
+}
+
+@media (max-width: 1024px) {
+    .activity-content,
+    .insights-content {
+        grid-template-columns: 1fr;
+    }
+
+    .header-stats {
+        margin-top: 20px;
+        justify-content: center;
+    }
+}
+
+@media (max-width: 768px) {
+    .dashboard-wrapper {
+        padding: 15px;
+    }
+
+    .dashboard-header {
+        flex-direction: column;
+        text-align: center;
+        padding: 30px 20px;
+    }
+
+    .header-content h1 {
+        font-size: 2.5em;
+    }
+
+    .header-stats {
+        flex-wrap: wrap;
+        gap: 15px;
+    }
+
+    .quick-stat {
+        min-width: 100px;
+    }
+
+    .metrics-grid {
+        grid-template-columns: 1fr;
+    }
+
+    .activity-content {
+        grid-template-columns: 1fr;
+    }
+
+    .section-title {
+        font-size: 1.5em;
+    }
+}
+</style>
+
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    // Theme toggle functionality
+    const themeToggle = document.getElementById('theme-toggle');
+    const themeIcon = document.getElementById('theme-icon');
+    const body = document.body;
+    
+    // Get saved theme or default to system preference
+    let currentTheme = localStorage.getItem('admin-theme');
+    if (!currentTheme) {
+        // Check system preference
+        currentTheme = window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+    }
+    
+    // Apply saved theme
+    applyTheme(currentTheme);
+    
+    // Listen for system theme changes
+    window.matchMedia('(prefers-color-scheme: dark)').addEventListener('change', function(e) {
+        // Only auto-switch if user hasn't manually set a preference
+        if (!localStorage.getItem('admin-theme')) {
+            currentTheme = e.matches ? 'dark' : 'light';
+            applyTheme(currentTheme);
+            updateChart();
+        }
+    });
+    
+    // Theme toggle event listener
+    themeToggle.addEventListener('click', function() {
+        currentTheme = currentTheme === 'light' ? 'dark' : 'light';
+        applyTheme(currentTheme);
+        localStorage.setItem('admin-theme', currentTheme);
+        updateChart();
+    });
+    
+    function applyTheme(theme) {
+        // Remove all theme classes first
+        body.classList.remove('light-theme', 'dark-theme');
+        
+        if (theme === 'dark') {
+            body.setAttribute('data-theme', 'dark');
+            body.classList.add('dark-theme');
+            themeIcon.className = 'fas fa-sun';
+            themeToggle.title = 'Switch to Light Mode';
+        } else {
+            body.setAttribute('data-theme', 'light');
+            body.classList.add('light-theme');
+            themeIcon.className = 'fas fa-moon';
+            themeToggle.title = 'Switch to Dark Mode';
+        }
+    }
+    
+    // Chart variables
+    let userChart = null;
+    const chartData = JSON.parse('{{ user_growth_data_json|escapejs }}');
+    
+    function updateChart() {
+        if (userChart) {
+            const isDark = currentTheme === 'dark';
+            userChart.data.datasets[0].borderColor = isDark ? '#60a5fa' : '#2563eb';
+            userChart.data.datasets[0].backgroundColor = isDark ? 'rgba(96, 165, 250, 0.1)' : 'rgba(37, 99, 235, 0.1)';
+            userChart.options.plugins.legend.labels.color = isDark ? '#f7fafc' : '#1a202c';
+            userChart.options.scales.x.title.color = isDark ? '#f7fafc' : '#1a202c';
+            userChart.options.scales.x.ticks.color = isDark ? '#a0aec0' : '#4a5568';
+            userChart.options.scales.x.grid.color = isDark ? 'rgba(255,255,255,0.1)' : 'rgba(0,0,0,0.05)';
+            userChart.options.scales.y.title.color = isDark ? '#f7fafc' : '#1a202c';
+            userChart.options.scales.y.ticks.color = isDark ? '#a0aec0' : '#4a5568';
+            userChart.options.scales.y.grid.color = isDark ? 'rgba(255,255,255,0.1)' : 'rgba(0,0,0,0.05)';
+            userChart.update();
+        }
+    }
+    
+    // Chart initialization
+    var ctx = document.getElementById('user-growth-chart');
+    if (ctx) {
+        var isDark = currentTheme === 'dark';
+        
+        userChart = new Chart(ctx, {
+            type: 'line',
+            data: {
+                labels: chartData.map(function(d) { return d.x; }),
+                datasets: [{
+                    label: 'Users',
+                    data: chartData.map(function(d) { return d.y; }),
+                    borderColor: isDark ? '#60a5fa' : '#2563eb',
+                    backgroundColor: isDark ? 'rgba(96, 165, 250, 0.1)' : 'rgba(37, 99, 235, 0.1)',
+                    fill: true,
+                    tension: 0.4
+                }]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                plugins: {
+                    legend: {
+                        display: true,
+                        position: 'top',
+                        labels: {
+                            color: isDark ? '#f7fafc' : '#1a202c'
+                        }
+                    }
+                },
+                scales: {
+                    x: {
+                        display: true,
+                        title: {
+                            display: true,
+                            text: 'Date',
+                            color: isDark ? '#f7fafc' : '#1a202c'
+                        },
+                        ticks: {
+                            color: isDark ? '#a0aec0' : '#4a5568'
+                        },
+                        grid: {
+                            color: isDark ? 'rgba(255,255,255,0.1)' : 'rgba(0,0,0,0.05)'
+                        }
+                    },
+                    y: {
+                        display: true,
+                        title: {
+                            display: true,
+                            text: 'User Count',
+                            color: isDark ? '#f7fafc' : '#1a202c'
+                        },
+                        ticks: {
+                            color: isDark ? '#a0aec0' : '#4a5568'
+                        },
+                        grid: {
+                            color: isDark ? 'rgba(255,255,255,0.1)' : 'rgba(0,0,0,0.05)'
+                        }
+                    }
+                }
+            }
+        });
+    }
+});
+</script>
+{% endblock %}
